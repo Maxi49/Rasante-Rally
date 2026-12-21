@@ -33,33 +33,43 @@ function reset(r){
  lobby(r)
 }
 wss.on('connection',s=>{
- let r,p,rate=0
+ let r,p,rate=0,closed=false
+ function deny(reason){
+  send(s,{op:'denied',reason})
+  setTimeout(()=>s.close(4001,reason),300)
+  closed=true
+ }
  const limit=setInterval(()=>{rate=0;if(!p||!s.alive)s.terminate();else{s.alive=false;s.ping()}},10000)
  s.alive=true;s.on('pong',()=>s.alive=true)
  s.on('error',()=>s.terminate())
- s.on('close',()=>{
+ function leave(){
+  closed=true
   clearInterval(limit)
   if(!p)return
   r.people=r.people.filter(e=>e!==p)
   if(!r.people.length)rooms.delete(r.code)
   else if(r.phase==='race'&&r.people.length<2)reset(r)
   else lobby(r)
- })
+  p=null
+ }
+ s.on('close',leave)
  s.on('message',bytes=>{
+  if(closed)return
   if(++rate>1300)return s.terminate()
   let m;try{m=JSON.parse(bytes)}catch{return}
   if(!m||typeof m!=='object')return
+  if(m.op==='leave'){leave();s.close();return}
   if(m.op==='ping')return send(s,{op:'pong',time:m.time})
   if(!p){
-   if(m.op!=='join'||typeof m.room!=='string'||!/^[-_a-zA-Z0-9]{6,160}$/.test(m.room))return s.close(4001,'Sala inválida')
+   if(m.op!=='join'||typeof m.room!=='string'||!/^[-_a-zA-Z0-9]{6,160}$/.test(m.room))return deny('Sala inválida')
    r=rooms.get(m.room)
    if(!r){
-    if(rooms.size>=600)return s.close(4001,'Servidor lleno')
+    if(rooms.size>=600)return deny('Servidor lleno')
     r={people:[],mode:m.mode===2?2:1,id:routes[m.id|0]?m.id|0:0,phase:'lobby',code:m.room}
     rooms.set(m.room,r)
    }
-   if(r.people.length>=6)return s.close(4001,'Sala completa · 6 pilotos')
-   if(r.phase!=='lobby')return s.close(4001,'En carrera · volvé a entrar al terminar')
+   if(r.people.length>=6)return deny('Sala completa · 6 pilotos')
+   if(r.phase!=='lobby')return deny('En carrera · volvé a entrar al terminar')
    const slot=[0,1,2,3,4,5].find(i=>!r.people.some(e=>e.slot===i))
    p={name:String(m.name||'').replace(/[^\p{L}\p{N} ._-]/gu,'').slice(0,14).trim()||'Piloto '+(slot+1),slot,manual:!!m.manual,socket:s}
    r.people.push(p);send(s,{op:'hello',slot});return lobby(r)

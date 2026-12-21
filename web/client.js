@@ -99,8 +99,9 @@ async function share(){
  }
  try{await navigator.clipboard.writeText(location.href);toast('Enlace de sala copiado')}catch{prompt('Copiá este enlace',location.href)}
 }
+addEventListener('pagehide',()=>send({op:'leave'}))
 function home(){
- if(ws){ws.onclose=ws.onmessage=null;ws.close();ws=null}
+ if(ws){send({op:'leave'});ws.onclose=ws.onmessage=null;ws.close();ws=null}
  connected=paused=false;me=0;players=[];phase='menu';motor(null);track();menu()
 }
 function race(){
@@ -128,11 +129,13 @@ function join(){
  if(!embedded){history.replaceState(null,'','#sala='+code)}
  phase='connecting';menu()
  const s=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/race')
+ const timeout=setTimeout(()=>{if(s===ws&&!connected){home();toast('La sala no respondió. Probá entrar de nuevo.')}},18000)
  s.onopen=()=>send({op:'join',mode,id,manual,name:$('nick').value.trim(),room:code})
  s.onclose=e=>{if(s!==ws)return;home();toast(e.reason||'Se perdió la conexión. Volvé a entrar a la sala.')}
  s.onmessage=e=>{
   const m=JSON.parse(e.data)
-  if(m.op==='hello'){me=m.slot;connected=true}
+  if(m.op==='denied'){home();toast(m.reason);return}
+  if(m.op==='hello'){clearTimeout(timeout);me=m.slot;connected=true}
   if(m.op==='room'){
    id=m.id;mode=m.mode;players=m.players
    if(m.phase==='lobby'){
