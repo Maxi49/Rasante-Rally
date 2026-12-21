@@ -1,0 +1,21 @@
+{
+  "name": "rasante",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node --test test.js",
+    "start": "node server.js",
+    "build": "esbuild web/client.js --bundle --format=iife --outfile=public/game.js --minify"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@discord/embedded-app-sdk": "^2.5.0",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "ws": "^8.23.4"
+  },
+  "private": true
+}

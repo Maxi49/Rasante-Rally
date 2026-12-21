@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Rasante Rally</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/badge.svg"></head>
+<body>
+<canvas id="game" tabindex="-1"></canvas><canvas id="rain"></canvas>
+<div id="shade"></div>
+<header><div class="brand"><img src="/badge.svg" alt="">RASANTE <em>RALLY</em></div><span id="status">PREPARANDO MOTOR</span><button id="audio" title="Sonido" aria-label="Sonido"></button><button id="controls">Controles</button></header>
+<main id="menu">
+ <div id="setup">
+  <div class="eyebrow" id="chapter">01 &nbsp; / &nbsp; COMPETICIÓN</div>
+  <h1 id="title">Elegí tu modo</h1>
+  <div id="modes"></div>
+  <div class="setting"><input id="nick" maxlength="14" aria-label="Nombre de piloto" placeholder="Tu nombre"><button id="gear" title="Cambiar transmisión"></button></div>
+  <div id="pilots" hidden></div>
+  <button class="cta" id="play" disabled>Cargando</button>
+  <div id="under"></div>
+ </div>
+ <section id="track"><div class="eyebrow" id="trackHead"></div><div class="trackName"><button id="prev" aria-label="Pista anterior">‹</button><div><h2 id="trackTitle"></h2><small id="terrain"></small></div><canvas width="210" height="130" id="mini"></canvas><button id="next" aria-label="Pista siguiente">›</button></div></section>
+</main>
+<div id="hud" hidden>
+ <div id="clock" class="plate"><small id="place"></small><strong id="timer"></strong><div class="bar"><i id="progress"></i></div></div>
+ <div id="map" class="plate"><canvas id="route" width="340" height="230"></canvas><small id="weather"></small></div>
+ <div id="board"></div><div id="count"></div>
+ <div id="speedo" class="plate"><div><b id="shift"></b><strong id="speed"></strong><small>KM/H</small></div><div class="bar"><i id="rpm"></i></div></div>
+ <div id="hint">WASD / FLECHAS &nbsp; · &nbsp; ESPACIO &nbsp; DERRAPE &nbsp; · &nbsp; R &nbsp; REUBICAR</div>
+ <button id="exit">Salir</button><button id="pause">Ⅱ</button>
+ <div id="touch"><div><button data-k="4">◀</button><button data-k="8">▶</button></div><div id="change"><button data-g="-1">−</button><button data-g="1">+</button></div><div><button data-k="16">DERRAPE</button><button data-k="2">▼</button><button data-k="1">▲</button></div></div>
+</div>
+<div id="modal" hidden><section class="dialog"><div class="eyebrow">RASANTE &nbsp; / &nbsp; RALLY</div><h1 id="heading"></h1><div id="content"></div><div id="buttons"></div></section></div>
+<div id="toast" hidden></div>
+<script src="/game.js"></script></body></html>

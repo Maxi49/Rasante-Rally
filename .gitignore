@@ -14,3 +14,7 @@ node_modules/
 *.log
 *.tmp
 *.pid
+**/.agents/
+dist/
+**/.vscode/
+Rasante/Data/
