@@ -1,0 +1,16 @@
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+**/[Oo]bj/
+**/[Bb]uilds/
+**/MemoryCaptures/
+**/.vs/
+*.csproj
+*.sln*
+.DS_Store
+node_modules/
+.env*
+*.log
+*.tmp
+*.pid
