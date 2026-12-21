@@ -49,7 +49,7 @@ function map(canvas,live){
  if(live){for(const [j,c] of Object.entries(cars))if(+j!==me)dot(c,9,hex(colors[j]));dot(cars[me],12,'#dfff42')}
 }
 function track(){
- t=course(id,mode>0);loadTrack(t)
+ if(!t||t.id!==id||t.multi!==!!mode){t=course(id,mode>0);loadTrack(t)}
  const p=t.at(18)
  cars={[me]:{...spawn(t,0,manual,false),x:p.x,z:p.z,a:p.a,i:18}}
  $('trackHead').textContent='TRAMO 0'+(id+1)+' / 04   ·   '+(t.len/1000).toFixed(2).replace('.',',')+' KM'
@@ -57,6 +57,8 @@ function track(){
 }
 function menu(){
  const room=phase==='lobby'
+ $('modes').inert=phase==='connecting'
+ $('gear').disabled=phase==='connecting'
  $('modal').hidden=true;$('menu').hidden=$('shade').hidden=document.querySelector('header').hidden=false;$('hud').hidden=true
  $('chapter').textContent=room?'02    /    '+modes[mode]:'01    /    COMPETICIÓN'
  $('title').textContent=room?'Sala de pilotos':'Elegí tu modo'
@@ -71,7 +73,7 @@ function menu(){
  })
  $('nick').parentElement.hidden=room
  $('gear').textContent=(manual?'Manual · Q/E':'Automática')+'  ⇄'
- $('prev').disabled=$('next').disabled=room&&!host()
+ $('prev').disabled=$('next').disabled=phase==='connecting'||(room&&!host())
  $('pilots').hidden=!room;$('pilots').replaceChildren()
  if(room){
   for(let i=0;i<6;i++){
@@ -105,15 +107,16 @@ function home(){
  connected=paused=false;me=0;players=[];phase='menu';motor(null);track();menu()
 }
 function race(){
- phase='race';tick=-180;light=0;pending=[];seq=0;change=0;keys=0;acc=0;paused=false
+ phase='race';ranking=[];finishLimit=240;tick=-180;light=0;pending=[];seq=0;change=0;keys=0;acc=0;paused=false
  $('menu').hidden=$('shade').hidden=document.querySelector('header').hidden=true;$('hud').hidden=false;$('pause').hidden=!!mode
  $('modal').hidden=true;$('change').hidden=!manual;document.body.classList.toggle('manual',manual)
- $('board').replaceChildren();$('hint').textContent='WASD / FLECHAS · ESPACIO DERRAPE · R REUBICAR'+(manual?' · Q / E CAMBIOS':'')
+ $('board').replaceChildren();$('raceInfo').textContent='';$('hint').textContent='WASD / FLECHAS · ESPACIO DERRAPE · R REUBICAR'+(manual?' · Q / E CAMBIOS':'')
  cars={};serverCars={}
  players.forEach((p,i)=>cars[p.slot]=spawn(t,i,p.manual,mode===2))
  $('game').focus()
 }
 function sorted(){
+ if(mode&&ranking.length)return ranking
  return Object.keys(cars).sort((i,j)=>(cars[i].done||Infinity)-(cars[j].done||Infinity)||cars[j].i-cars[i].i)
 }
 function result(){
@@ -128,25 +131,27 @@ function join(){
  if(embedded&&!sid)return toast('Falta la sesión de Discord. Volvé a abrir la actividad.')
  if(!embedded){history.replaceState(null,'','#sala='+code)}
  phase='connecting';menu()
+ let mySlot=0
  const s=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/race')
  const timeout=setTimeout(()=>{if(s===ws&&!connected){home();toast('La sala no respondió. Probá entrar de nuevo.')}},18000)
- s.onopen=()=>send({op:'join',mode,id,manual,name:$('nick').value.trim(),room:code})
+ s.onopen=()=>s===ws&&send({op:'join',mode,id,manual,name:$('nick').value.trim(),room:code})
  s.onclose=e=>{if(s!==ws)return;home();toast(e.reason||'Se perdió la conexión. Volvé a entrar a la sala.')}
  s.onmessage=e=>{
   const m=JSON.parse(e.data)
   if(m.op==='denied'){home();toast(m.reason);return}
-  if(m.op==='hello'){clearTimeout(timeout);me=m.slot;connected=true}
+  if(m.op==='hello'){clearTimeout(timeout);mySlot=m.slot;connected=true}
   if(m.op==='room'){
-   id=m.id;mode=m.mode;players=m.players
+   me=mySlot;id=m.id;mode=m.mode;players=m.players
    if(m.phase==='lobby'){
     if(phase==='race')toast('Se fue el otro piloto. Volvés a la sala.')
     phase='lobby';motor(null);track();menu()
    }else if(m.phase==='race'&&phase!=='race')race()
-   else if(m.phase==='results'&&phase!=='results')result()
-   else if(m.phase==='results'&&phase==='results')result()
+   else if(m.phase==='results')result()
   }
   if(m.op==='frame'){
    tick=m.tick
+   ranking=m.cars.slice().sort(({c:a},{c:b})=>(a.done||Infinity)-(b.done||Infinity)||b.i-a.i).map(p=>String(p.slot))
+   for(const {c} of m.cars)if(c.done)finishLimit=Math.min(finishLimit,c.done+45)
    const next={}
    for(const {slot,c,seq:ack} of m.cars){
     if(+slot===me){
@@ -177,7 +182,7 @@ $('pause').onclick=()=>{
  if(mode||phase!=='race')return
  paused=true;motor(null);keys=0;dialog('En pausa',help,[['Seguir',()=>paused=false],['Reiniciar',race],['Salir',home]])
 }
-$('exit').onclick=()=>{if(mode)dialog('¿Salir?', '<p>Vas a abandonar esta carrera.</p>',[['Seguir corriendo',()=>{}],['Salir de la sala',home]]);else $('pause').click()}
+$('exit').onclick=()=>{if(mode){keys=0;dialog('¿Salir?', '<p>Vas a abandonar esta carrera.</p>',[['Seguir corriendo',()=>{}],['Salir de la sala',home]])}else $('pause').click()}
 const codes={KeyW:1,ArrowUp:1,KeyS:2,ArrowDown:2,KeyA:4,ArrowLeft:4,KeyD:8,ArrowRight:8,Space:16}
 addEventListener('keydown',e=>{
  if(phase!=='race')return
@@ -204,6 +209,7 @@ function step(){
  }
  change=0
 }
+let ranking=[],finishLimit=240
 let lastBoard='',lastMap=0
 function hud(sec,now){
  const c=cars[me],order=sorted(),rain=weather(t,sec)
@@ -216,6 +222,8 @@ function hud(sec,now){
  const lamp=Math.ceil(-sec)
  if(lamp!==light&&lamp>=0){ping(lamp?460:920,.22);light=lamp}
  $('count').textContent=c.done?'¡Meta!':sec<=0?Math.max(1,lamp):sec<.8?'¡Ya!':''
+ const left=Math.ceil(finishLimit-sec)
+ $('raceInfo').textContent=c.done?'Esperando al resto · '+Math.max(0,left)+' s':left<=45?'Cierre en '+Math.max(0,left)+' s':(c.i>-3&&Math.cos(t.at(c.i).a-c.a)<-.2)||c.i< -14?'Sentido contrario · R para volver':c.off?'Fuera de pista':''
  if(now-lastMap>65){
   map($('route'),true);lastMap=now
   const board=mode?order.map((j,k)=>'<div class="'+(+j===me?'mine':'')+'" style="--paint:'+hex(colors[j])+'">'+(k+1)+' · '+name(j)+(cars[j].done?' ✓':'')+'</div>').join(''):''

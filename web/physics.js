@@ -87,7 +87,7 @@ export function drive(t,c,keys,change,sec){
    c.yaw*=.63
   }
  }
- if(index>=t.n-1&&c.x*q.dx+c.z*q.dz<bound+1&&c.x*t.at(0).dz-c.z*t.at(0).dx<=0&&c.z>=-.01)c.done=sec
+ if(index>=t.n-1&&c.z*t.at(0).dx-c.x*t.at(0).dz>=0)c.done=sec
 }
 // Two circles per hull avoid a box snagging corners. Apply normal impulse and yaw at the contact.
 export function contact(a,b){

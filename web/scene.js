@@ -28,6 +28,16 @@ function cone(x,y,z,r,h,c,n=6,rt=0,rz=1){
   tri([x,y+h,z],p(i),p(i+1),shade(c,1.04))
  }
 }
+function wheel(s,z){
+ const ring=(x,r,i)=>[s*x,.388+r*cos(i*PI/6),z+r*sin(i*PI/6)]
+ for(let i=0;i<12;i++){
+  const face=(x,r,c)=>tri([s*x,.388,z],ring(x,r,i),ring(x,r,i+1),c)
+  quad(ring(.88,.386,i),ring(1.2,.386,i),ring(1.2,.386,i+1),ring(.88,.386,i+1),i%2?0x252b33:black)
+  face(1.201,.386,black);face(1.212,.278,0xf8f1d8)
+  if(i%2)tri(ring(1.219,.105,i),ring(1.219,.22,i),ring(1.219,.22,i+1),0x4a5160)
+  face(1.228,.1,0x192334);face(1.23,.05,0x9aa6af)
+ }
+}
 function car(i){
  out=[];const c=colors[i],window=0x21394c
  box(0,.075,0,2,.14,4.19,black)
@@ -37,7 +47,12 @@ function car(i){
  for(let s of [-1,1]){
   box(s*.88,.57,0,.22,.36,4.19,white)
   box(s*1.061,.53,0,.03,.38,3.78,white)
-  box(s*1.085,.45,-.02,.04,.47,.85,dark)
+  box(s*1.085,.41,-.02,.04,.49,.79,dark)
+  const glyph=['010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111'][i]
+  for(let j=0;j<15;j++)if(glyph[j]==='1')box(s*1.12,.46+(4-Math.floor(j/3))*.079,(1-j%3)*.09*s,.03,.081,.092,white)
+  box(s*1.093,.32,0,.06,.06,1.97,dark)
+  box(s*.72,.32,2.18,.34,.085,.07,black)
+  box(s*.84,.81,2.095,.32,.04,.07,0xffeb95)
   box(s*1.12,.76,.62,.26,.14,.24,c)
   box(s*.74,.59,2.09,.47,.24,.08,0xfffdd6)
   box(s*.72,.59,-2.09,.59,.24,.09,0xff2616)
@@ -46,9 +61,7 @@ function car(i){
   box(s*.31,.92,1.16,.41,.065,.48,black)
   for(let z of [-1.39,1.39]){
    box(s*.99,.34,z,.36,.42,.98,c)
-   box(s*1.03,.06,z,.31,.56,.78,black)
-   box(s*1.194,.14,z,.03,.37,.49,0xc2c6ca)
-   box(s*1.215,.22,z,.03,.21,.24,black)
+   wheel(s,z)
   }
   quad([s*.99,.91,-1.48],[s*.99,.91,.84],[s*.77,1.56,.23],[s*.77,1.56,-1.02],window)
   box(s*.89,.91,-.45,.21,.64,.11,dark)
@@ -59,7 +72,14 @@ function car(i){
  box(0,1.26,-1.91,2.21,.14,.31,dark)
  box(0,1.636,-.27,.7,.1,.31,c)
  box(0,1.73,-.102,.52,.04,.03,black)
- box(0,.44,2.19,.9,.27,.06,black)
+ box(0,.44,2.19,.94,.27,.06,black)
+ for(let j=0;j<3;j++)box(0,.48+j*.078,2.229,.82,.028,.02,0x535864)
+ box(0,.185,2.17,2.16,.08,.21,dark)
+ box(0,.188,-2.16,2.1,.09,.2,dark)
+ box(.65,.12,-2.27,.31,.14,.22,0x484552)
+ for(let i=0;i<3;i++)box(0,.905,1+i*.15,1.2,.07,.035,0x2b3142)
+ quad([-.77,1.47,.35],[.77,1.47,.35],[.77,1.564,.236],[-.77,1.564,.236],dark)
+ quad([.52,.92,.837],[.69,.92,.837],[-.25,1.467,.355],[-.42,1.467,.355],0x648998)
  box(0,.34,-2.193,1.89,.14,.05,black)
  box(0,.58,-2.1,.47,.18,.08,0xffdf87)
  box(0,.91,1.55,.18,.04,1.01,white)
@@ -196,9 +216,9 @@ export function draw(t,cars,me,time,delta,menu){
  cam.a+=angle(target-cam.a)*(1-Math.exp(-delta*4.9))
  a=cam.a
  const aspect=innerWidth/innerHeight
- const zoom=menu?(aspect<1?6.4:4.45):Math.max(1,1.01/aspect)*(13+Math.min(v*.19,7))
+ const zoom=menu?(aspect<1?7.6:4.45):Math.max(1,1.01/aspect)*(13+Math.min(v*.19,7))
  cam.size+=clamp(delta*3,0,1)*(zoom-cam.size)
- const lead=menu?0:cam.size*.42,side=menu&&aspect>1?-cam.size*aspect*.38:0
+ const lead=menu?(aspect<1?-zoom*1.04:0):cam.size*.42,side=menu&&aspect>1?-cam.size*aspect*.38:0
  const shake=player.hit*(random()-.5)*1.2
  wet+=((weather(t,time)?1:0)-wet)*delta*1.45
  f.fill(0)
@@ -213,7 +233,7 @@ export function draw(t,cars,me,time,delta,menu){
   if(!menu&&!c.done&&speed>4){
    if((!p.paved||c.slip>.27||c.off)&&random()<delta*32){
     const [x,,z]=dot(random()>.5?1:-1,-2)
-    smoke.push({x,z,age:0,s:random()*.49+.28,u:random()*2-1,k:wet>.5||t.id===2?0xd9e9ef:p.paved?0xc2bcbc:0xffd9a8})
+    smoke.push({x,z,age:0,s:random()*.4+.21,u:random()*2-1,k:wet>.5||t.id===2?0xd9e9ef:p.paved?0xc2bcbc:0xffd9a8})
    }
    const rear=[dot(-.91,-1.38),dot(.91,-1.38)]
    if(last[j]&&c.slip>.24)for(let i=0;i<2;i++){
