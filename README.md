@@ -6,6 +6,12 @@ Prueba web de escritorio para Discord. Se juega en https://rasante-rally.onrende
 - Contrarreloj usa fantasmas sin contacto. Carrera en grupo usa una grilla de dos columnas y colisiones. Corré una vuelta de hasta cuatro minutos. Cuando llega el primero se conceden hasta 45 segundos al resto.
 - El líder elige modo, circuito y largada. Para jugar en la web, entrá y copiá el enlace de sala. En Discord todos deben entrar a la misma actividad y tocar Entrar a la sala. La partida admite de dos a seis personas. Si la carrera ya empezó hay que esperar a la sala siguiente.
 
+## Cámara y estilos
+
+Podés [probar Los Aromos en pixel art](https://rasante-rally.onrender.com/?estilo=pixel) y tocar V en carrera para cambiar entre pixel art y low poly. Cada piloto elige su estilo. La maqueta del menú tiene una cámara independiente.
+
+El zoom sigue la velocidad. El cliente compensa el tamaño de los autos y las sombras en pantalla. Las colisiones usan las dimensiones físicas. El cliente mide el tiempo de ida y vuelta de los mensajes de la sala y estima el movimiento de los rivales hasta 170 ms entre actualizaciones. El servidor resuelve los contactos y los resultados.
+
 ## Desarrollo
 
 Node 22 o superior. Ejecutá `npm ci`, `npm run build` y `npm start`. Abrí http://localhost:4336. Las pruebas locales se ejecutan con `npm test` y arrancan su propia instancia en 4348. Para una prueba en un servicio de prueba aislado usá `LIVE=https://dominio npm test`.

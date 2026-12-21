@@ -7,5 +7,6 @@ mergeInto(LibraryManager.library,{
   HEAPF32.set(rr.frame,ptr>>2);
   rr.live=performance.now();
   return rr.revision;
- }
+ },
+ RRAtlas:function(ptr){HEAPU8.set(window.rasante.art,ptr);}
 });

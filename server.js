@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from 'ws'
-import {course,spawn,drive,contact,dt,routes} from './web/physics.js'
+import {course,spawn,drive,contact,constrain,dt,routes} from './web/physics.js'
 const root=fileURLToPath(new URL('public/',import.meta.url))
 const types={html:'text/html; charset=utf-8',css:'text/css',js:'application/javascript',wasm:'application/wasm',woff2:'font/woff2',svg:'image/svg+xml',png:'image/png',txt:'text/plain'}
 const server=http.createServer((req,res)=>{
@@ -107,7 +107,10 @@ setInterval(()=>{
      drive(r.t,p.c,now-p.last<450?p.keys:0,p.change,r.tick*dt);p.change=0
      if(p.c.done)r.end=Math.min(r.end,r.tick+60*45)
     }
-    if(r.mode===2)for(let i=1;i<ps.length;i++)for(let j=0;j<i;j++)contact(ps[i].c,ps[j].c)
+    if(r.mode===2){
+     for(let i=1;i<ps.length;i++)for(let j=0;j<i;j++)contact(ps[i].c,ps[j].c)
+     for(const p of ps)constrain(r.t,p.c)
+    }
     if(ps.every(e=>e.c.done)||r.tick>=r.end){frame(r);r.phase='results';lobby(r);continue}
    }
    if(r.tick%3===0)frame(r)

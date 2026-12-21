@@ -1,0 +1,123 @@
+/* The same WebGL player is framed as a terrain sample while browsing. */
+:root{
+ --chart-x:32vw;--chart-w:66vw;--chart-y:0vh;--chart-h:100vh;
+ --tile:min(calc(var(--chart-w)*.78),calc(var(--chart-h)*.94));
+ --mid-x:calc(var(--chart-x) + var(--chart-w)*.535);
+ --mid-y:calc(var(--chart-y) + var(--chart-h)*.45);
+}
+#atlas{display:none}
+.tour #atlas{display:block;position:fixed;inset:0;background:#101929;pointer-events:none}
+#relief,.trail{width:100%;height:100%;display:block}
+#atlas:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 12vmin #030913b3}
+.frame{position:absolute;inset:1.7vmin;border:1px solid #7292ad69;outline:1px solid #8bb2d335;outline-offset:4px}
+.compass{position:absolute;right:4%;top:14%;width:min(6vw,10vh);text-align:center;color:#98b4c8b0;font:12px Body}
+.compass svg{display:block}
+.sector{position:fixed;left:var(--chart-x);top:var(--chart-y);width:var(--chart-w);height:var(--chart-h)}
+.tour #game,.tour #rain{
+ position:fixed;left:var(--mid-x);top:var(--mid-y);inset-inline-end:auto;bottom:auto;
+ width:calc(var(--tile)*1.08);height:calc(var(--tile)*.93);transform:translate(-50%,-50%)
+}
+.tour #game,.tour #rain{image-rendering:pixelated;pointer-events:none}
+.tour #game{filter:drop-shadow(0 18px 10px #020613c9)}
+.tour #rain{clip-path:polygon(50% 16%,96% 50%,50% 83%,4% 50%)}
+.tour #shade{background:linear-gradient(90deg,#07101ac9,#07101a85 22%,transparent 39%)}
+.trail{overflow:visible;filter:drop-shadow(0 0 5px #c8edff45)}
+#trace,#tracker{filter:drop-shadow(0 0 5px #dcff4075)}
+.from,.to{position:absolute;color:#d6e0e6;font:clamp(10px,1vw,15px) Race;text-transform:uppercase;letter-spacing:1.4px;background:#0b1627cb;padding:4px 7px}
+.from{top:21.75%;left:19%;transform:translate(22px,-100%)}
+.to{top:59.375%;left:92.6%;transform:translate(-8%,calc(-100% - 10px));white-space:nowrap}
+.to i{display:inline-block;width:16px;height:12px;margin-right:6px;background:repeating-conic-gradient(#fff8e4 0 25%,transparent 0 50%) 0/8px 8px}
+#menu #locations{pointer-events:none}
+.pin{position:absolute;pointer-events:auto;text-align:left;display:flex;align-items:center;gap:.45em;
+ background:#0e1b2be8;border:1px solid #8db0c057;border-radius:5px;color:#fff9ed;
+ box-shadow:0 4px 8px #03061188;padding:.4em .8em .4em .45em;font:clamp(16px,1.5vw,30px) Race;
+ text-transform:uppercase;line-height:1;white-space:nowrap}
+.pin svg{width:1.45em;flex:none;color:var(--pin)}
+.pin small{display:block;color:#adc1d1;font:clamp(10px,.75vw,15px) Body;letter-spacing:.5px;margin-top:4px}
+.pin b{font-weight:400}
+.pin:nth-child(1){left:9%;top:9%;--pin:#ff6943}
+.pin:nth-child(2){right:6%;bottom:13%;--pin:#67deef}
+.pin:nth-child(3){right:21%;top:11%;--pin:#c9e3fb}
+.pin:nth-child(4){left:4%;bottom:21%;--pin:#77ddac}
+.pin[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 3px #dfff4226,0 0 24px #ddff4440;color:var(--lime)}
+.pin[aria-pressed=true] svg{color:var(--lime);filter:drop-shadow(0 0 5px #c6ff6844)}
+.pin:disabled{opacity:.85}
+.tour header{top:2.5vh;height:10vh}
+.tour .brand{font-size:clamp(23px,2.65vw,48px);transform:skew(-9deg)}
+.tour .brand img{transform:skew(9deg)}
+.tour header button,.setting>*,#exit,#pause{background:#142235f0;border:1px solid #66809b80}
+.tour #menu{padding-left:4.6vw}
+.tour #setup{width:26.5vw}
+.tour h1{font-size:min(4.53vw,8vh);transform:skew(-8deg);color:#fff6de;text-shadow:0 4px #060c19;white-space:nowrap}
+.tour .mode{border-radius:4px;box-shadow:0 4px #060b13b0,inset 0 -3px #0002;padding:clamp(8px,1.6vh,18px) 1vw;gap:1vw;background:#1c2b3eeb}
+.tour .mode[aria-pressed=true]{background:#fff6df;color:#121d2b;border-color:#fff6df;border-left-color:var(--red)}
+.tour .mode b{font-size:clamp(19px,min(2vw,3.1vh),38px)}
+.tour .mode svg{width:2.2vw}
+.tour .mode span{font-size:clamp(11px,1vw,17px)}
+.tour .cta{border-radius:4px;box-shadow:inset 0 -4px #0003}
+.tour #track{display:none}
+.tour #under{font-size:clamp(10px,.86vw,15px);color:#bac9d7;line-height:1.5}
+.tour #pilots>div{font-size:clamp(11px,1vw,16px);padding:6px}
+#route{image-rendering:auto}
+.plate{box-shadow:0 3px 9px #0c142535}
+#timer,#speed,#shift{transform:skew(-7deg)}
+@media(min-width:861px) and (max-width:1100px){
+ :root{--chart-x:35vw;--chart-w:63vw}
+ .tour #setup{width:29vw}.setting>*{padding:10px 6px}
+}
+@media(max-width:860px), (max-height:550px){
+ :root{--chart-x:40vw;--chart-w:58vw;--chart-y:6vh;--chart-h:77vh}
+ .tour #setup{width:35vw}.tour #track{display:block;bottom:4vh;right:6vw;width:45vw;padding:8px 12px}
+ .tour header{height:42px;top:2vh;background:none}
+ .tour #trackHead,.tour .pin,.compass{display:none}
+ .tour .trackName{margin:0}.tour .trackName h2{font-size:22px}.tour .trackName small{font-size:10px}
+ .tour #gear{font-size:12px}
+ .tour .mode b{font-size:17px}.tour .mode svg{width:21px}
+ .tour h1{font-size:5vw}.tour #chapter{font-size:10px}
+ .tour #under{font-size:9px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ .tour .mode{padding:5px 10px}.tour #menu{padding-top:56px}.tour .setting>*{padding:6px}
+ .tour #track{width:40vw;right:9vw}.tour #prev,.tour #next{height:32px}
+ .tour .trackName small{display:none}.tour #play{font-size:21px;padding:9px 16px}
+ .tour .mode span{display:none}.tour .mode b{font-size:clamp(14px,2.4vw,19px)}
+ .tour #under{margin:4px 0;min-height:0}.tour #pilots{gap:2px;margin:4px 0}
+ .tour .from,.tour .to{font-size:8px;letter-spacing:0}
+}
+@media(max-width:680px) and (orientation:portrait){
+ :root{--chart-x:5vw;--chart-w:90vw;--chart-y:7vh;--chart-h:max(170px,calc(90vh - 376px))}
+ .tour #setup,.tour #track{width:100%}.tour #menu{padding:0 6vw 3vh;gap:9px}
+ .tour #shade{background:linear-gradient(transparent 45%,#0b1524 92%)}
+ .tour .mode{padding:8px 12px;gap:12px}.tour #modes{gap:6px}
+ .tour .brand{font-size:clamp(16px,5vw,23px)}
+ .tour header{gap:5px;padding:0 6vw}
+ .tour .setting{margin:8px 0}.tour .cta{font-size:23px;padding:12px 16px}
+ .tour #pilots>div{padding:4px}.tour #pilots{gap:4px;margin:6px 0}.tour #pilots button{padding:7px}
+ .tour #track{padding:6px 10px}.tour #under{min-height:10px;margin:3px 0}
+ .tour #prev,.tour #next{height:36px}
+ .tour .from,.tour .to{font-size:9px;letter-spacing:0}
+}
+@media(max-height:690px) and (min-width:861px){
+ .tour .pin{font-size:16px;padding:.3em .55em}.tour .pin small{font-size:9px}
+ .tour .pin:nth-child(3){right:24%;top:9%}
+ .tour #setup{padding-top:15px}
+ .tour #setup h1{font-size:37px;margin:4px 0 12px}
+ .tour .mode{padding:7px 11px}
+}
+@media(max-width:680px) and (orientation:portrait) and (max-height:720px){
+ :root{--chart-h:calc(91vh - 300px)}
+ .tour .mode span{display:none}.tour #under{display:none}.tour #menu{gap:6px}
+ .tour .mode{padding:6px 10px}.tour .setting>*{padding:6px}
+ .tour .cta{padding:9px 16px}
+}
+
+@media(max-width:930px){.to{transform:translate(-26%,-140%);padding:2px 3px;letter-spacing:0}.to i{width:10px;margin-right:3px}}
+.tour #game:not(.present){opacity:0}
+#style{display:flex;align-items:center;gap:8px;padding:0 13px;white-space:nowrap}
+#style svg{width:15px}
+#style[aria-pressed=true]{color:var(--lime);border-color:#dfff4280}
+@media(max-width:560px){#style,#controls{font-size:11px;padding:0 7px;gap:0}#style svg{display:none}#audio{width:32px;padding:6px}}
+@media(max-width:365px){#style svg{display:block}#styleLabel{display:none}}
+.tour header{pointer-events:none}
+.tour header button{pointer-events:auto}
+#game.pixel{image-rendering:pixelated}

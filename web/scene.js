@@ -1,3 +1,5 @@
+import {pixelStage,pixelCar} from './pixel-stage.js'
+import {makeAtlas} from './pixel-art.js'
 import {weather,clamp,angle} from './physics.js'
 export const colors=[0xff4321,0x26d5e6,0xfdd52e,0x8459ff,0x8de929,0xff5e9d]
 export const hex=n=>'#'+n.toString(16).padStart(6,'0')
@@ -70,6 +72,8 @@ function car(i){
  quad([-.99,.91,-1.48],[.99,.91,-1.48],[.77,1.56,-1.02],[-.77,1.56,-1.02],window)
  box(0,1.54,-.4,1.63,.09,1.36,white)
  box(0,1.26,-1.91,2.21,.14,.31,dark)
+ box(-.59,1.63,-.66,.04,.68,.04,black)
+ for(const d of [-1,1])box(d*1.085,1.205,-1.91,.065,.26,.37,black)
  box(0,1.636,-.27,.7,.1,.31,c)
  box(0,1.73,-.102,.52,.04,.03,black)
  box(0,.44,2.19,.94,.27,.06,black)
@@ -89,39 +93,57 @@ function car(i){
  return new Float32Array(out)
 }
 const palettes=[
- [0xcf865b,0xeeb373,0xbb7253,0xb26b4b,0xa25c43,0x839043],
+ [0xed945b,0xffbb75,0xc4754f,0xbe674a,0x9a5342,0x74904a],
  [0xaab477,0xcb9965,0xa9845a,0x748152,0x62654d,0x41725f],
- [0xc0d9df,0xf1f7fd,0x9db7ce,0x8aaabe,0x73899f,0x225267],
+ [0xe2eff4,0xf3faff,0xc0d3e2,0xa8bccd,0x839ab6,0x184559],
  [0x8faa53,0xd79e63,0xbc864b,0x687c44,0x526739,0x1e6749]
 ]
-function world(t){
+function world(t,pixel){
  out=[]
  let seed=t.id*83+435,rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const [grass,road,edge,patch,shadow,leaf]=palettes[t.id],w=t.w
  const path=(i,d,y=0)=>{const p=t.at(i);return [p.x+d*p.dx,y,p.z+d*p.dz]}
+ if(!pixel){
  quad([-300,-.09,-300],[720,-.09,-300],[720,-.09,620],[-300,-.09,620],grass)
  for(let j=0;j<2100;j++){
   let x=rnd()*520-96,z=rnd()*485-188,r=1+rnd()*11
   tri([x,-.063,z],[x+r*1.7,-.063,z+2],[x+r,-.063,z+r*.65],shade(grass,.91+rnd()*.17))
  }
+ }
  const city=p=>p.paved
  function tree(x,z,s){
   const k=shade(leaf,.72+.62*rnd())
   if(t.id===0){
-   if(rnd()<.45){
+   if(rnd()<.53){
     box(x,0,z,.52,s*2.7,.53,k)
+    box(x-.1,.04,z-.27,.11,s*2.6,.025,shade(k,1.36))
     for(let d of [-1,1]){
      box(x+d*.35,s, z,.74,.33,.38,k)
      box(x+d*.7,s,z,.34,s*(.4+rnd()),.35,k)
     }
-   }else cone(x,-.15,z,s*1.5,s*1.8,shade(0xbb6043,.87+.3*rnd()),6,.67)
+    }else{
+    const rock=shade(0xcf6243,.87+.3*rnd())
+    cone(x,-.15,z,s*1.54,s*.82,rock,7,.88)
+    cone(x+s*.08,s*.62,z,s*1.31,s*.84,shade(rock,1.18),7,.77)
+    cone(x+s*.17,s*1.45,z,s, .21*s,0xfaac6d,7,.77)
+   }
   }else{
    box(x,0,z,.44,s*1.12,.44,0x694d39)
    if(t.id===1)cone(x,s*.8,z,s*1.35,s*2,k,7,.57)
    else for(let j=0;j<3;j++){
-    const y=s*(.67+j*.86),r=s*(1.35-.22*j)
-    cone(x,y,z,r,s*2,shade(k,1+j*.14))
-    if(t.id===2)cone(x,y+s*.46,z,r*.83,s*1.6,0xe5f4f8)
+    const y=s*(.42+j*.97),r=s*(1.42-.26*j)
+    // Overlapping boughs with stepped snow caps, lit from the left.
+    const crown=[0xf0f9ff,0xd8ebf9,0x9cb5d2,0xb1c8de,0xecfaff,0xffffff,0xf5fbff,0xd7e7ef]
+    const branch=(l,scale,h)=>{
+     const a=l*PI/4+j*.52
+     return [x+r*scale*cos(a),y+s*h,z+r*scale*sin(a)]
+    }
+    for(let l=0;l<8;l++){
+     const drop=n=>n%2?.31:0
+     const tip=n=>branch(n,1,drop(n)),cap=n=>branch(n,.94,drop(n)+.33)
+     tri(tip(l),tip(l+1),[x,y+s*2,z],shade(k,.72+.47*cos(l*PI/4+j*.52)))
+     if(t.id===2)tri(cap(l),cap(l+1),[x,y+s*2.12,z],crown[(l+j)%8])
+    }
    }
   }
  }
@@ -130,12 +152,24 @@ function world(t){
   box(x,0,z,8,h,7,c,a);box(x,h,z,8.3,.28,7.35,0x455463,a)
   box(x,h+.28,z,7.5,.08,6.5,0x8e9da0,a)
   box(x,h+.37,z,2,.6,2,0xd6d8cf,a)
+  if(pixel){
+   // Lit windows, roof vents and awnings facing the road at Puerto Sur.
+   const detail=(u,y,v,w,H,l,k)=>box(x+u*cos(a)+v*sin(a),y,z+v*cos(a)-u*sin(a),w,H,l,k,a)
+   for(const d of [-1,1]){
+    for(let j=-2;j<=2;j++)for(let r=0;r<2;r++)
+     detail(j*1.41,1+r*2,d*3.5,.88,.92,.08,rnd()<.23?0xffcf73:0x243854)
+    detail(d*4.2,.89,0,.77,.23,5.8,rnd()<.5?0xd84831:0xf4cb7f)
+    detail(d*2.68,h+.4,1.7,1.2,.34,2,0x546778)
+    for(let j=-2;j<=2;j++)detail(d*2.68,h+.75,1.7+j*.32,.86,.018,.13,0x2b3f53)
+   }
+  }
   for(let d of [-1,1])for(let y=1;y<h-1;y+=2.2){
    box(x+d*cos(a)*4,y,z-d*sin(a)*4,.07,1.05,5.9,0x304d64,a)
    for(let j of [-1,1])box(x+4*d*cos(a)+j*sin(a),y,z-4*d*sin(a)+j*cos(a),.1,1.05,.2,c,a)
   }
  }
- for(let i=0;i<t.n;i++){
+ if(pixel)pixelStage(t,out,box,building)
+ else for(let i=0;i<t.n;i++){
   const p=t.at(i),q=t.at(i+1),asphalt=p.paved
   const strip=(l,r,y,c)=>quad(path(i,l,y),path(i,r,y),path(i+1,r,y),path(i+1,l,y),c)
   strip(-w-2.9,w+2.9,-.02,asphalt?0x939499:edge)
@@ -143,20 +177,25 @@ function world(t){
   if(asphalt&&i%4<2)strip(-.08,.08,.016,white)
   for(const d of [-1,1]){
    let e=w*d
-   if(asphalt||abs(angle(q.a-p.a))>.035)strip(e,e-d*.38,.02,i%4<2?white:red)
+   if(asphalt||abs(angle(q.a-p.a))>.025||t.id===2)strip(e,e-d*.38,.02,i%4<2?white:red)
    else strip(e,e-.18*d,.012,shade(road,.88))
    if(!asphalt){
-    for(let f of [1.15,3.38])strip((f-.23)*d,(f+.23)*d,.012,shade(road,.944+rnd()*.025))
+    for(let f of [1.15,3.38]){
+     const streak=f+.13*sin(.15*i)
+     strip((streak-.22)*d,(streak+.22)*d,.012,shade(road,.90+rnd()*.04))
+     strip((streak-.17)*d,(streak-.10)*d,.018,shade(road,.84))
+    }
     for(let j=0;j<5;j++){
-     const [x,,z]=path(i,d*rnd()*w),r=.05+rnd()*.14
+     const [x,,z]=path(i,d*rnd()*w),r=.035+rnd()*.13
      tri([x,.022,z],[x+r,.022,z+.23],[x+r,.022,z-.24],shade(road,.76+rnd()*.43))
     }
    }
    const bend=angle(t.at(i+5).a-t.at(i-5).a)
-   if((bend*d<-.26||asphalt||i<13||i>t.n-15)){
-    const [x,,z]=path(i,e+d*(asphalt?2.3:3.58))
+   if((bend*d<-.21||asphalt||t.id===2||i<13||i>t.n-15)){
+    const [x,,z]=path(i,d*(p.edge+.24))
     box(x,.05,z,.46,.68,t.ds*1.32,i%4<2?red:white,p.a)
-    if(i%5===0&&bend*d<-.26){
+    if(i%4===0&&bend*d<-.21){
+     const [x,,z]=path(i,d*(p.edge+.91))
      box(x,.7,z,.12,1.2,.12,black)
      box(x,1.32,z,1.55,.93,.09,black,p.a)
      for(let k of [-1,1]){
@@ -165,16 +204,21 @@ function world(t){
      }
     }
    }else if(i%5===0){
-    const [x,,z]=path(i,e+d*.83);box(x,0,z,.18,.95,.18,white);box(x,.69,z,.19,.17,.19,red)
+    const [x,,z]=path(i,d*(p.edge+.24));box(x,0,z,.18,.95,.18,white);box(x,.69,z,.19,.17,.19,red)
    }
    if(i%2===0){
     const [x,,z]=path(i,e+d*(3.9+rnd()*3.5))
-    cone(x,-.1,z,.24+rnd()*.63,.29+rnd()*.49,rnd()>.5?leaf:patch,5,.21)
+    if(t.id===0&&i%4===0){
+     for(let g=-3;g<=3;g++){
+      const dx=.14*g,dz=.4*sin(2*g)
+      tri([x+dx,-.05,z+dz],[x+dx+.15,-.05,z+dz+.12],[x+dx*1.65,.26+rnd()*.61,z+dz*1.67],g%2?0xffcf72:0x995b38)
+     }
+    }else cone(x,-.1,z,.24+rnd()*.63,.29+rnd()*.49,t.id===2?0x9ab4c4:rnd()>.5?leaf:patch,5,.35)
    }
    for(let layer=0;layer<3;layer++){
-    if(city(p)?i%5!==0:rnd()>.41)continue
-    let [x,,z]=path(i,d*(w+9+layer*11+(asphalt?0:rnd()*10)))
-    if(t.track.some(v=>(x-v.x)**2+(z-v.z)**2<(w+7.3)**2))continue
+    if(city(p)?i%5!==0:rnd()>(layer===0?.72:.32))continue
+    let [x,,z]=path(i,d*(w+4.6+layer*8+(asphalt?4:rnd()*5.5)))
+    if(t.track.some(v=>(x-v.x)**2+(z-v.z)**2<(w+(city(p)?7.3:4.4))**2))continue
     let s=.75+rnd()*1.5
     if(city(p)&&rnd()<.69){s=2+rnd()*2.1;building(x,z,s,p.a)}
     else tree(x,z,s)
@@ -182,13 +226,13 @@ function world(t){
    }
   }
  }
- const a=t.at(0).a
+ const a=t.at(0).a,post=t.at(0).edge+.5
  for(let j=-6;j<6;j++)for(let k=0;k<2;k++){
   const u=j*w/6,v=k*.58
   box(u*cos(a)+v*sin(a),.023,v*cos(a)-u*sin(a),w/6,.02,.59,(j+k)%2?white:black,a)
  }
  for(let s of [-1,1]){
-  const [x,,z]=path(0,(w+.55)*s)
+  const [x,,z]=path(0,post*s)
   box(x,0,z,.66,4.8,.68,dark,a)
   box(x,1,z,.73,2.4,.72,red,a)
   for(let i=-9;i<12;i+=3){
@@ -198,57 +242,99 @@ function world(t){
    box(x,3.21,z,.13,.23,1.83,white,a)
   }
  }
- box(0,4.48,0,2*w+1.85,1.04,.63,dark,a)
+ box(0,4.48,0,2*post+.75,1.04,.63,dark,a)
  for(let i=-5;i<=5;i++)box(i*.59*cos(a),4.61,-i*.59*sin(a),.42,.78,.65,i%2?white:red,a)
  return new Float32Array(out)
 }
+// A flat skid segment or a puff needs one face, not a box with hidden sides.
+function streak(x,y,z,w,h,len,k,a){
+ const dx=.5*w*cos(a),dz=-.5*w*sin(a),ux=.5*len*sin(a),uz=.5*len*cos(a)
+ quad([x-dx-ux,y,z-dz-uz],[x+dx-ux,y,z+dz-uz],[x+dx+ux,y,z+dz+uz],[x-dx+ux,y,z-dz+uz],k)
+}
 let smoke=[],marks=[],last={},cam,wet=0
+let dynamic=new Float32Array(16384)
 const rr=window.rasante={mesh:[null,...colors.map((_,n)=>car(n)),new Float32Array()],frame:new Float32Array(64),revision:0}
-export function loadTrack(t){
- rr.mesh[0]=world(t);rr.revision++;out=[];cam=null;last={};smoke=[];marks=[]
+let artId=-1,pixel=false,lastTrack,layouts=[]
+export function loadTrack(t,usePixels=false,keepCamera=false){
+ pixel=usePixels
+ if(pixel&&artId!==t.id){
+  rr.art=makeAtlas(t.id,rr.mesh[1])
+  artId=t.id
+ }
+ if(lastTrack!==t){lastTrack=t;layouts=[]}
+ rr.mesh[0]=layouts[+pixel]??=world(t,pixel)
+ rr.revision++;out=[]
+ if(!keepCamera){cam=null;last={};smoke=[];marks=[]}
+}
+// Project onto the closest adjacent segment so the view direction changes
+// continuously instead of stepping forward every two metres.
+function courseHeading(t,c){
+ const p=t.at(c.i),x=c.x-p.x,z=c.z-p.z
+ const side=x*(-p.dz)+z*p.dx>=0?1:-1
+ const q=t.at(c.i+side),u=q.x-p.x,v=q.z-p.z
+ const f=clamp((x*u+z*v)/(u*u+v*v),0,1)
+ const a=t.at(c.i+5),b=t.at(c.i-4),m=t.at(c.i+5+side),n=t.at(c.i-4+side)
+ return Math.atan2((a.x-b.x)*(1-f)+(m.x-n.x)*f,(a.z-b.z)*(1-f)+(m.z-n.z)*f)
 }
 export function draw(t,cars,me,time,delta,menu){
- const f=rr.frame,player=cars[me],v=hypot(player.vx,player.vz)
- const focus=t.at(player.i+5),trail=t.at(player.i-4)
- let a=Math.atan2(focus.x-trail.x,focus.z-trail.z)-.47
- const target=menu?2.38+.14*sin(performance.now()/3800):a
- if(!cam||cam.menu!==menu)cam={a:target,menu,size:14}
- cam.a+=angle(target-cam.a)*(1-Math.exp(-delta*4.9))
- a=cam.a
- const aspect=innerWidth/innerHeight
- const zoom=menu?(aspect<1?7.6:4.45):Math.max(1,1.01/aspect)*(13+Math.min(v*.19,7))
- cam.size+=clamp(delta*3,0,1)*(zoom-cam.size)
- const lead=menu?(aspect<1?-zoom*1.04:0):cam.size*.42,side=menu&&aspect>1?-cam.size*aspect*.38:0
+ const f=rr.frame,player=cars[me]
+ const target=courseHeading(t,player)-(menu?.76:.47)
+ if(!cam||cam.menu!==menu){
+  cam={a:target,menu,size:14};last={};marks=[];smoke=[]
+  wet=weather(t,time)?1:0
+ }
+ cam.a+=angle(target-cam.a)*(1-Math.exp(-delta*(menu?2.75:4.9)))
+ const a=cam.a
+ // Original speed curve, with visual compensation relative to the fixed
+ // 12.5-unit view. Keep the aspect correction out of the car scale.
+ const targetSize=10+Math.min(hypot(player.vx,player.vz)*.19,7)
+ cam.size+=clamp(delta*3,0,1)*(targetSize-cam.size)
+ const size=menu?(t.multi?13.8:11.85):cam.size*Math.max(1,1.01*innerHeight/innerWidth)
+ const carScale=menu?1:cam.size/12.5
+ const lead=menu?0:size*.42
  const shake=player.hit*(random()-.5)*1.2
  wet+=((weather(t,time)?1:0)-wet)*delta*1.45
  f.fill(0)
- f.set([player.x+lead*sin(a)+side*cos(a)+shake,player.z+lead*cos(a)-side*sin(a),a,menu?zoom:cam.size,menu?28:46,1-.28*wet,1-.17*wet,1-.04*wet])
+ f.set([player.x+lead*sin(a)+shake,player.z+lead*cos(a),a,size,menu?37:40,1-.28*wet,1-.17*wet,1-.04*wet])
+ f[52]=pixel?1:0
+ f[53]=pixel?t.id:0
+ f[54]=carScale
  out=[]
  for(const [key,c] of Object.entries(cars)){
   const j=+key,p=t.at(c.i),speed=hypot(c.vx,c.vz)
   if(me!==j&&(c.done||hypot(c.x-player.x,c.z-player.z)<1.95))continue
-  f.set([c.x,c.z,c.a,c.off?.04*random():0,c.steer*Math.min(3,speed*.14),1],8+6*j)
-  const dot=(u,d)=>[c.x+u*cos(c.a)+d*sin(c.a),.059,c.z-u*sin(c.a)+d*cos(c.a)]
+  if(pixel)pixelCar(out,c,a,j)
+  else f.set([c.x,c.z,c.a,c.off?.04*random():0,c.steer*Math.min(3,speed*.14),1],8+6*j)
+  const dot=(u,d)=>[c.x+carScale*(u*cos(c.a)+d*sin(c.a)),.059,c.z+carScale*(d*cos(c.a)-u*sin(c.a))]
   quad(dot(-1.09,-2.23),dot(1.35,-2.23),dot(1.37,2.12),dot(-1.09,2.12),p.paved?0x343749:shade(palettes[t.id][1],.56))
-  if(!menu&&!c.done&&speed>4){
+  if(!c.done&&speed>4){
    if((!p.paved||c.slip>.27||c.off)&&random()<delta*32){
     const [x,,z]=dot(random()>.5?1:-1,-2)
-    smoke.push({x,z,age:0,s:random()*.4+.21,u:random()*2-1,k:wet>.5||t.id===2?0xd9e9ef:p.paved?0xc2bcbc:0xffd9a8})
+    smoke.push({x,z,age:0,s:random()*.37+.15,u:random()*2-1,k:wet>.5||t.id===2?0xf2faff:p.paved?0xc2bcbc:0xffd9a8})
    }
    const rear=[dot(-.91,-1.38),dot(.91,-1.38)]
-   if(last[j]&&c.slip>.24)for(let i=0;i<2;i++){
+   if(last[j]&&(c.slip>.24||t.id===2||(pixel&&!p.paved)))for(let i=0;i<2;i++){
     let [x,,z]=rear[i],b=last[j][i],len=hypot(x-b[0],z-b[2])
-    if(len<2)marks.push([(x+b[0])/2,.033,(z+b[2])/2,.22,.006,len+.04,p.paved?0x383745:shade(palettes[t.id][1],.72),Math.atan2(x-b[0],z-b[2])])
+    if(len<2)marks.push([(x+b[0])/2,.033,(z+b[2])/2,.22,.006,len+.04,p.paved?0x383745:t.id===2?0xadc6d9:pixel?0x995335:shade(palettes[t.id][1],.72),Math.atan2(x-b[0],z-b[2])])
    }
    last[j]=rear
   }
  }
  if(marks.length>176)marks.splice(0,marks.length-176)
- for(const b of marks)box(...b)
+ for(const b of marks)streak(...b)
  smoke=smoke.filter(p=>(p.age+=delta)<.79)
  for(const p of smoke){
   const r=p.s*Math.sin(p.age*3.95)
-  cone(p.x+p.age*p.u,.18+p.age*1.4,p.z,r,1.35*r,p.k,5,.62)
+  if(pixel){
+   for(let j=0;j<5;j++){
+    const x=p.x+p.age*(p.u+cos(j*4.1)*1.3),z=p.z+p.age*sin(j*4.1)
+    const size=r*(j===0?1.28:.65)
+    const dx=.5*size*cos(a),dz=-.5*size*sin(a),y=.12+p.age*(.54+.27*j)
+    quad([x-dx,y,z-dz],[x+dx,y,z+dz],[x+dx,y+size,z+dz],[x-dx,y+size,z-dz],shade(p.k,1-.045*j))
+   }
+  }else cone(p.x+p.age*p.u,.18+p.age*1.4,p.z,r,1.35*r,p.k,5,.62)
  }
- rr.mesh[7]=new Float32Array(out)
+ if(dynamic.length<out.length)dynamic=new Float32Array(out.length*2)
+ dynamic.set(out)
+ rr.mesh[7]=dynamic.subarray(0,out.length)
 }

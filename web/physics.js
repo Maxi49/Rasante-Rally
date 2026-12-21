@@ -27,6 +27,13 @@ export function course(id,multi){
  }
  const at=i=>track[wrap(Math.floor(i),n)]
  track.forEach((p,i)=>{p.a=atan2(at(i+1).x-at(i-1).x,at(i+1).z-at(i-1).z);p.dx=cos(p.a);p.dz=-sin(p.a)})
+ // Use the same shoulder edge for collisions and for both visual styles.
+ // Blend the change in width between gravel and pavement over 12 m.
+ track.forEach((p,i)=>{
+  let paved=0
+  for(let j=-3;j<=3;j++)paved+=Number(at(i+j).paved)
+  p.edge=w+2.6-1.3*paved/7
+ })
  return {id,multi,track,n,ds,len,w,at}
 }
 export function spawn(t,slot,manual,contact=true){
@@ -75,9 +82,17 @@ export function drive(t,c,keys,change,sec){
   if(d<best){best=d;index=i}
  }
  c.i=index;c.best=max(c.best,index)
- const q=t.at(index),d=(c.x-q.x)*q.dx+(c.z-q.z)*q.dz
+ constrain(t,c)
+ if(index>=t.n-1&&c.z*t.at(0).dx-c.x*t.at(0).dz>=0)c.done=sec
+}
+// Support of the oriented body along the shoulder normal. When sliding
+// sideways the nose or tail can reach a post well before the centre.
+export function constrain(t,c){
+ const q=t.at(c.i),d=(c.x-q.x)*q.dx+(c.z-q.z)*q.dz
  c.off=abs(d)>t.w-.45
- const bound=t.w+(q.paved?1.3:2.6)
+ const heading=c.a-q.a
+ const reach=1.16*abs(cos(heading))+2.24*abs(sin(heading))
+ const bound=q.edge-reach-.08
  if(abs(d)>bound){
   let push=d-sign(d)*bound,vel=(c.vx*q.dx+c.vz*q.dz)
   c.x-=push*q.dx;c.z-=push*q.dz
@@ -87,7 +102,6 @@ export function drive(t,c,keys,change,sec){
    c.yaw*=.63
   }
  }
- if(index>=t.n-1&&c.z*t.at(0).dx-c.x*t.at(0).dz>=0)c.done=sec
 }
 // Two circles per hull avoid a box snagging corners. Apply normal impulse and yaw at the contact.
 export function contact(a,b){
