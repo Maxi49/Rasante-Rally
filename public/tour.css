@@ -113,11 +113,6 @@
 
 @media(max-width:930px){.to{transform:translate(-26%,-140%);padding:2px 3px;letter-spacing:0}.to i{width:10px;margin-right:3px}}
 .tour #game:not(.present){opacity:0}
-#style{display:flex;align-items:center;gap:8px;padding:0 13px;white-space:nowrap}
-#style svg{width:15px}
-#style[aria-pressed=true]{color:var(--lime);border-color:#dfff4280}
-@media(max-width:560px){#style,#controls{font-size:11px;padding:0 7px;gap:0}#style svg{display:none}#audio{width:32px;padding:6px}}
-@media(max-width:365px){#style svg{display:block}#styleLabel{display:none}}
+@media(max-width:560px){#controls{font-size:11px;padding:0 7px;gap:0}#audio{width:32px;padding:6px}}
 .tour header{pointer-events:none}
 .tour header button{pointer-events:auto}
-#game.pixel{image-rendering:pixelated}

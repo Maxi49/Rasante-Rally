@@ -1,5 +1,3 @@
-import {pixelStage,pixelCar} from './pixel-stage.js'
-import {makeAtlas} from './pixel-art.js'
 import {weather,clamp,angle} from './physics.js'
 export const colors=[0xff4321,0x26d5e6,0xfdd52e,0x8459ff,0x8de929,0xff5e9d]
 export const hex=n=>'#'+n.toString(16).padStart(6,'0')
@@ -40,6 +38,7 @@ function wheel(s,z){
   face(1.228,.1,0x192334);face(1.23,.05,0x9aa6af)
  }
 }
+const digits=['010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111']
 function car(i){
  out=[];const c=colors[i],window=0x21394c
  box(0,.075,0,2,.14,4.19,black)
@@ -50,8 +49,8 @@ function car(i){
   box(s*.88,.57,0,.22,.36,4.19,white)
   box(s*1.061,.53,0,.03,.38,3.78,white)
   box(s*1.085,.41,-.02,.04,.49,.79,dark)
-  const glyph=['010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111'][i]
-  for(let j=0;j<15;j++)if(glyph[j]==='1')box(s*1.12,.46+(4-Math.floor(j/3))*.079,(1-j%3)*.09*s,.03,.081,.092,white)
+  const glyph=digits[i]
+  for(let j=0;j<15;j++)if(glyph[j]==='1')box(s*1.12,.46+(4-Math.floor(j/3))*.079,(j%3-1)*.09*s,.03,.081,.092,white)
   box(s*1.093,.32,0,.06,.06,1.97,dark)
   box(s*.72,.32,2.18,.34,.085,.07,black)
   box(s*.84,.81,2.095,.32,.04,.07,0xffeb95)
@@ -74,8 +73,14 @@ function car(i){
  box(0,1.26,-1.91,2.21,.14,.31,dark)
  box(-.59,1.63,-.66,.04,.68,.04,black)
  for(const d of [-1,1])box(d*1.085,1.205,-1.91,.065,.26,.37,black)
- box(0,1.636,-.27,.7,.1,.31,c)
- box(0,1.73,-.102,.52,.04,.03,black)
+ // The roof number stays upright looking forward from the chase camera.
+ for(const side of [-1,1])box(side*.68,1.63,-.4,.19,.021,1.31,c)
+ for(let j=0;j<15;j++)if(digits[i][j]==='1'){
+  const x=(j%3-1)*.235,z=(2-Math.floor(j/3))*.205-.44
+  quad([x-.119,1.654,z-.104],[x+.119,1.654,z-.104],[x+.119,1.654,z+.104],[x-.119,1.654,z+.104],dark)
+ }
+ box(0,1.635,.18,.68,.093,.16,c)
+ box(0,1.66,.266,.52,.048,.024,black)
  box(0,.44,2.19,.94,.27,.06,black)
  for(let j=0;j<3;j++)box(0,.48+j*.078,2.229,.82,.028,.02,0x535864)
  box(0,.185,2.17,2.16,.08,.21,dark)
@@ -89,7 +94,8 @@ function car(i){
  box(0,.91,1.55,.18,.04,1.01,white)
  box(0,.99,1.84,1.01,.08,.13,dark)
  for(let f of [-.39,-.13,.13,.39])box(f,1.02,1.92,.2,.16,.08,white)
- for(let j=0;j<=i;j++)box(-.58+j*.21,1.64,-.86,.12,.03,.19,dark)
+ box(0,1.341,-1.91,1.92,.022,.119,c)
+ box(0,.84,-2.084,1.76,.055,.055,dark)
  return new Float32Array(out)
 }
 const palettes=[
@@ -98,17 +104,15 @@ const palettes=[
  [0xe2eff4,0xf3faff,0xc0d3e2,0xa8bccd,0x839ab6,0x184559],
  [0x8faa53,0xd79e63,0xbc864b,0x687c44,0x526739,0x1e6749]
 ]
-function world(t,pixel){
+function world(t){
  out=[]
  let seed=t.id*83+435,rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const [grass,road,edge,patch,shadow,leaf]=palettes[t.id],w=t.w
  const path=(i,d,y=0)=>{const p=t.at(i);return [p.x+d*p.dx,y,p.z+d*p.dz]}
- if(!pixel){
  quad([-300,-.09,-300],[720,-.09,-300],[720,-.09,620],[-300,-.09,620],grass)
  for(let j=0;j<2100;j++){
   let x=rnd()*520-96,z=rnd()*485-188,r=1+rnd()*11
   tri([x,-.063,z],[x+r*1.7,-.063,z+2],[x+r,-.063,z+r*.65],shade(grass,.91+rnd()*.17))
- }
  }
  const city=p=>p.paved
  function tree(x,z,s){
@@ -152,24 +156,21 @@ function world(t,pixel){
   box(x,0,z,8,h,7,c,a);box(x,h,z,8.3,.28,7.35,0x455463,a)
   box(x,h+.28,z,7.5,.08,6.5,0x8e9da0,a)
   box(x,h+.37,z,2,.6,2,0xd6d8cf,a)
-  if(pixel){
-   // Lit windows, roof vents and awnings facing the road at Puerto Sur.
-   const detail=(u,y,v,w,H,l,k)=>box(x+u*cos(a)+v*sin(a),y,z+v*cos(a)-u*sin(a),w,H,l,k,a)
-   for(const d of [-1,1]){
-    for(let j=-2;j<=2;j++)for(let r=0;r<2;r++)
-     detail(j*1.41,1+r*2,d*3.5,.88,.92,.08,rnd()<.23?0xffcf73:0x243854)
-    detail(d*4.2,.89,0,.77,.23,5.8,rnd()<.5?0xd84831:0xf4cb7f)
-    detail(d*2.68,h+.4,1.7,1.2,.34,2,0x546778)
-    for(let j=-2;j<=2;j++)detail(d*2.68,h+.75,1.7+j*.32,.86,.018,.13,0x2b3f53)
-   }
+  // Lit windows, roof vents and awnings facing the road at Puerto Sur.
+  const detail=(u,y,v,w,H,l,k)=>box(x+u*cos(a)+v*sin(a),y,z+v*cos(a)-u*sin(a),w,H,l,k,a)
+  for(const d of [-1,1]){
+   for(let j=-2;j<=2;j++)for(let r=0;1.92+r*2<h;r++)
+    detail(j*1.41,1+r*2,d*3.5,.88,.92,.08,rnd()<.23?0xffcf73:0x243854)
+   detail(d*4.2,.89,0,.77,.23,5.8,rnd()<.5?0xd84831:0xf4cb7f)
+   detail(d*2.68,h+.4,1.7,1.2,.34,2,0x546778)
+   for(let j=-2;j<=2;j++)detail(d*2.68,h+.75,1.7+j*.32,.86,.018,.13,0x2b3f53)
   }
   for(let d of [-1,1])for(let y=1;y<h-1;y+=2.2){
    box(x+d*cos(a)*4,y,z-d*sin(a)*4,.07,1.05,5.9,0x304d64,a)
    for(let j of [-1,1])box(x+4*d*cos(a)+j*sin(a),y,z-4*d*sin(a)+j*cos(a),.1,1.05,.2,c,a)
   }
  }
- if(pixel)pixelStage(t,out,box,building)
- else for(let i=0;i<t.n;i++){
+ for(let i=0;i<t.n;i++){
   const p=t.at(i),q=t.at(i+1),asphalt=p.paved
   const strip=(l,r,y,c)=>quad(path(i,l,y),path(i,r,y),path(i+1,r,y),path(i+1,l,y),c)
   strip(-w-2.9,w+2.9,-.02,asphalt?0x939499:edge)
@@ -192,8 +193,18 @@ function world(t,pixel){
    }
    const bend=angle(t.at(i+5).a-t.at(i-5).a)
    if((bend*d<-.21||asphalt||t.id===2||i<13||i>t.n-15)){
-    const [x,,z]=path(i,d*(p.edge+.24))
-    box(x,.05,z,.46,.68,t.ds*1.32,i%4<2?red:white,p.a)
+    // Join adjacent barriers at the shoulder instead of overlapping boxes.
+    const paint=i%4<2?red:white
+    const section=n=>{
+     const point=(u,y)=>path(n,d*(t.at(n).edge+u),y)
+     return [point(0,-.04),point(0,.6),point(.08,.73),point(.46,.73),point(.46,-.04)]
+    }
+    const start=section(i),end=section(i+1)
+    for(let k=0;k<4;k++)quad(start[k],end[k],end[k+1],start[k+1],shade(paint,[.73,1.15,1,.63][k]))
+    for(const side of [start,end]){
+     quad(side[0],side[1],side[3],side[4],shade(paint,.64))
+     tri(side[1],side[2],side[3],shade(paint,.64))
+    }
     if(i%4===0&&bend*d<-.21){
      const [x,,z]=path(i,d*(p.edge+.91))
      box(x,.7,z,.12,1.2,.12,black)
@@ -222,7 +233,10 @@ function world(t,pixel){
     let s=.75+rnd()*1.5
     if(city(p)&&rnd()<.69){s=2+rnd()*2.1;building(x,z,s,p.a)}
     else tree(x,z,s)
-    quad([x-s,-.043,z-s],[x+s,-.043,z-s],[x+s*3.5,-.043,z+s*.35],[x+s*1.75,-.043,z+s*1.5],shadow)
+    // Taper the ground shadow away from the base of each tree or rock.
+    const ground=(u,v)=>[x+u*s,-.043,z+v*s]
+    quad(ground(-.65,-.38),ground(.16,-.86),ground(2.92,.23),ground(1.63,1.16),shadow)
+    tri(ground(2.92,.23),ground(3.12,.86),ground(1.63,1.16),shadow)
    }
   }
  }
@@ -254,17 +268,12 @@ function streak(x,y,z,w,h,len,k,a){
 let smoke=[],marks=[],last={},cam,wet=0
 let dynamic=new Float32Array(16384)
 const rr=window.rasante={mesh:[null,...colors.map((_,n)=>car(n)),new Float32Array()],frame:new Float32Array(64),revision:0}
-let artId=-1,pixel=false,lastTrack,layouts=[]
-export function loadTrack(t,usePixels=false,keepCamera=false){
- pixel=usePixels
- if(pixel&&artId!==t.id){
-  rr.art=makeAtlas(t.id,rr.mesh[1])
-  artId=t.id
- }
- if(lastTrack!==t){lastTrack=t;layouts=[]}
- rr.mesh[0]=layouts[+pixel]??=world(t,pixel)
+let lastTrack,layout
+export function loadTrack(t){
+ if(lastTrack!==t){layout=world(t);lastTrack=t}
+ rr.mesh[0]=layout
  rr.revision++;out=[]
- if(!keepCamera){cam=null;last={};smoke=[];marks=[]}
+ cam=null;last={};smoke=[];marks=[]
 }
 // Project onto the closest adjacent segment so the view direction changes
 // continuously instead of stepping forward every two metres.
@@ -276,35 +285,32 @@ function courseHeading(t,c){
  const a=t.at(c.i+5),b=t.at(c.i-4),m=t.at(c.i+5+side),n=t.at(c.i-4+side)
  return Math.atan2((a.x-b.x)*(1-f)+(m.x-n.x)*f,(a.z-b.z)*(1-f)+(m.z-n.z)*f)
 }
-export function draw(t,cars,me,time,delta,menu){
+export function draw(t,cars,me,time,delta){
  const f=rr.frame,player=cars[me]
- const target=courseHeading(t,player)-(menu?.76:.47)
- if(!cam||cam.menu!==menu){
-  cam={a:target,menu,size:14};last={};marks=[];smoke=[]
+ const target=courseHeading(t,player)-.47
+ if(!cam){
+  cam={a:target,size:14};last={};marks=[];smoke=[]
   wet=weather(t,time)?1:0
  }
- cam.a+=angle(target-cam.a)*(1-Math.exp(-delta*(menu?2.75:4.9)))
+ cam.a+=angle(target-cam.a)*(1-Math.exp(-delta*4.9))
  const a=cam.a
  // Original speed curve, with visual compensation relative to the fixed
  // 12.5-unit view. Keep the aspect correction out of the car scale.
  const targetSize=10+Math.min(hypot(player.vx,player.vz)*.19,7)
  cam.size+=clamp(delta*3,0,1)*(targetSize-cam.size)
- const size=menu?(t.multi?13.8:11.85):cam.size*Math.max(1,1.01*innerHeight/innerWidth)
- const carScale=menu?1:cam.size/12.5
- const lead=menu?0:size*.42
+ const size=cam.size*Math.max(1,1.01*innerHeight/innerWidth)
+ const carScale=cam.size/12.5
+ const lead=size*.42
  const shake=player.hit*(random()-.5)*1.2
  wet+=((weather(t,time)?1:0)-wet)*delta*1.45
  f.fill(0)
- f.set([player.x+lead*sin(a)+shake,player.z+lead*cos(a),a,size,menu?37:40,1-.28*wet,1-.17*wet,1-.04*wet])
- f[52]=pixel?1:0
- f[53]=pixel?t.id:0
+ f.set([player.x+lead*sin(a)+shake,player.z+lead*cos(a),a,size,40,1-.28*wet,1-.17*wet,1-.04*wet])
  f[54]=carScale
  out=[]
  for(const [key,c] of Object.entries(cars)){
   const j=+key,p=t.at(c.i),speed=hypot(c.vx,c.vz)
   if(me!==j&&(c.done||hypot(c.x-player.x,c.z-player.z)<1.95))continue
-  if(pixel)pixelCar(out,c,a,j)
-  else f.set([c.x,c.z,c.a,c.off?.04*random():0,c.steer*Math.min(3,speed*.14),1],8+6*j)
+  f.set([c.x,c.z,c.a,c.off?.04*random():0,c.steer*Math.min(3,speed*.14),1],8+6*j)
   const dot=(u,d)=>[c.x+carScale*(u*cos(c.a)+d*sin(c.a)),.059,c.z+carScale*(d*cos(c.a)-u*sin(c.a))]
   quad(dot(-1.09,-2.23),dot(1.35,-2.23),dot(1.37,2.12),dot(-1.09,2.12),p.paved?0x343749:shade(palettes[t.id][1],.56))
   if(!c.done&&speed>4){
@@ -313,9 +319,9 @@ export function draw(t,cars,me,time,delta,menu){
     smoke.push({x,z,age:0,s:random()*.37+.15,u:random()*2-1,k:wet>.5||t.id===2?0xf2faff:p.paved?0xc2bcbc:0xffd9a8})
    }
    const rear=[dot(-.91,-1.38),dot(.91,-1.38)]
-   if(last[j]&&(c.slip>.24||t.id===2||(pixel&&!p.paved)))for(let i=0;i<2;i++){
+   if(last[j]&&(c.slip>.24||t.id===2))for(let i=0;i<2;i++){
     let [x,,z]=rear[i],b=last[j][i],len=hypot(x-b[0],z-b[2])
-    if(len<2)marks.push([(x+b[0])/2,.033,(z+b[2])/2,.22,.006,len+.04,p.paved?0x383745:t.id===2?0xadc6d9:pixel?0x995335:shade(palettes[t.id][1],.72),Math.atan2(x-b[0],z-b[2])])
+    if(len<2)marks.push([(x+b[0])/2,.033,(z+b[2])/2,.22,.006,len+.04,p.paved?0x383745:t.id===2?0xadc6d9:shade(palettes[t.id][1],.72),Math.atan2(x-b[0],z-b[2])])
    }
    last[j]=rear
   }
@@ -325,14 +331,19 @@ export function draw(t,cars,me,time,delta,menu){
  smoke=smoke.filter(p=>(p.age+=delta)<.79)
  for(const p of smoke){
   const r=p.s*Math.sin(p.age*3.95)
-  if(pixel){
-   for(let j=0;j<5;j++){
-    const x=p.x+p.age*(p.u+cos(j*4.1)*1.3),z=p.z+p.age*sin(j*4.1)
-    const size=r*(j===0?1.28:.65)
-    const dx=.5*size*cos(a),dz=-.5*size*sin(a),y=.12+p.age*(.54+.27*j)
-    quad([x-dx,y,z-dz],[x+dx,y,z+dz],[x+dx,y+size,z+dz],[x-dx,y+size,z-dz],shade(p.k,1-.045*j))
-   }
-  }else cone(p.x+p.age*p.u,.18+p.age*1.4,p.z,r,1.35*r,p.k,5,.62)
+  cone(p.x+p.age*p.u,.18+p.age*1.4,p.z,r,1.35*r,p.k,5,.62)
+ }
+ // A small camera-facing chevron identifies the local car in a tight pack.
+ if(t.multi&&!player.done){
+  const point=(x,y,depth)=>{
+   const z=-depth*carScale
+   return [player.x+x*carScale*cos(a)+z*sin(a),(y+.38)*carScale,player.z-x*carScale*sin(a)+z*cos(a)]
+  }
+  for(const side of [-1,1]){
+   const v=(x,y,d)=>point(x*side,y,d)
+   quad(v(0,4.26,1),v(.63,4.72,1),v(.63,4.19,1),v(0,3.7,1),black)
+   quad(v(0,4.13,1.02),v(.53,4.51,1.02),v(.53,4.27,1.02),v(0,3.86,1.02),0xdfff42)
+  }
  }
  if(dynamic.length<out.length)dynamic=new Float32Array(out.length*2)
  dynamic.set(out)

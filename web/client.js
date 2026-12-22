@@ -20,30 +20,6 @@ let invited=location.hash.startsWith('#sala=')&&/^[a-f0-9]{32}$/.test(location.h
 const code=embedded?'dc-'+sid:invited?location.hash.slice(6):Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('')
 const storage=(k,v)=>{try{if(v!==undefined)localStorage.setItem('rr-'+k,v);return localStorage.getItem('rr-'+k)}catch{}}
 let sfx=storage('audio')!=='0',manual=storage('box')==='1',mode=invited||embedded?2:0,id=2,t,cars={},serverCars={},me=0,players=[],phase='menu',ready=false,ws,paused=false,tick=0,keys=0,change=0,seq=0,pending=[],acc=0,previous=performance.now(),notice,light=0,connected=false
-const previewPixels=query.get('estilo')==='pixel'
-let pixel=previewPixels||storage('pixel')==='1',unity
-// Integer browser scaling keeps the pixel grid crisp without affecting the HUD.
-function resolution(){
- const enabled=pixel&&!document.body.classList.contains('tour')
- const block=enabled?clamp(Math.round(Math.min(innerWidth,innerHeight)/310),1,8):1
- if(unity)unity.Module.devicePixelRatio=Math.min(devicePixelRatio,1)/block
- $('game').classList.toggle('pixel',enabled)
-}
-addEventListener('resize',resolution)
-if(previewPixels&&!embedded&&!invited)id=3
-function showStyle(){
- $('style').setAttribute('aria-pressed',String(pixel))
- $('styleLabel').textContent=pixel?'Pixel art':'Low poly'
- $('style').title='Estilo de carrera · Cambiar a '+(pixel?'low poly':'pixel art')+' (V)'
-}
-function switchStyle(){
- pixel=!pixel
- storage('pixel',Number(pixel))
- resolution()
- showStyle()
-}
-$('style').onclick=switchStyle
-showStyle()
 const host=()=>players[0]?.slot===me
 const modes=['Individual','Contrarreloj','Carrera en grupo']
 const descriptions=['Superá tu récord personal','Fantasmas · sin contacto','Largada en grilla · con choques']
@@ -64,7 +40,7 @@ function dialog(title,content,buttons){
  $('modal').hidden=false;$('heading').textContent=title;$('content').innerHTML=content;$('buttons').replaceChildren()
  buttons.forEach(([text,fn],i)=>{const b=document.createElement('button');b.textContent=text;if(!i)b.className='cta';b.onclick=()=>{$('modal').hidden=true;fn()};$('buttons').append(b)})
 }
-const help='<div>Acelerar y frenar <b>W / S</b></div><div>Doblar <b>A / D</b></div><div>Freno de mano <b>Espacio</b></div><div>Bajar / subir marcha <b>Q / E</b></div><div>Volver al camino <b>R</b></div><div>Estilo de carrera <b>V</b></div><p>También podés usar las flechas. Para derrapar, soltá el acelerador, girá y tocá el freno de mano. Acelerá de nuevo y contravolanteá para salir de la curva.</p>'
+const help='<div>Acelerar y frenar <b>W / S</b></div><div>Doblar <b>A / D</b></div><div>Freno de mano <b>Espacio</b></div><div>Bajar / subir marcha <b>Q / E</b></div><div>Volver al camino <b>R</b></div><p>También podés usar las flechas. Para derrapar, soltá el acelerador, girá y tocá el freno de mano. Acelerá de nuevo y contravolanteá para salir de la curva.</p>'
 $('controls').onclick=()=>dialog('Controles',help,[['Entendido',()=>{}]])
 let mapTrack,projection,outline
 function map(canvas){
@@ -102,7 +78,7 @@ function track(){
   $('game').classList.remove('present')
   firstBoardFrame=0
  }
- document.body.classList.add('tour');resolution();repaint()
+ document.body.classList.add('tour');repaint()
  if(!advance||advance.track!==t){advance=preview(t);advance.track=t;previewTime=0}
  cars={[me]:spawn(t,0,false,false)}
  updateMap(advance(cars[me],0))
@@ -163,7 +139,7 @@ function home(){
  connected=paused=false;me=0;players=[];phase='menu';motor(null);track();menu()
 }
 function race(){
- document.body.classList.remove('tour');resolution();advance=null
+ document.body.classList.remove('tour');advance=null
  phase='race';ranking=[];finishLimit=240;tick=-180;light=0;pending=[];seq=0;change=0;keys=0;acc=0;paused=false
  $('menu').hidden=$('shade').hidden=document.querySelector('header').hidden=true;$('hud').hidden=false;$('pause').hidden=!!mode
  $('modal').hidden=true;$('change').hidden=!manual;document.body.classList.toggle('manual',manual)
@@ -251,11 +227,6 @@ $('pause').onclick=()=>{
 $('exit').onclick=()=>{if(mode){keys=0;dialog('¿Salir?', '<p>Vas a abandonar esta carrera.</p>',[['Seguir corriendo',()=>{}],['Salir de la sala',home]])}else $('pause').click()}
 const codes={KeyW:1,ArrowUp:1,KeyS:2,ArrowDown:2,KeyA:4,ArrowLeft:4,KeyD:8,ArrowRight:8,Space:16}
 addEventListener('keydown',e=>{
- if(e.code==='KeyV'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.target.tagName!=='INPUT'&&$('modal').hidden){
-  switchStyle()
-  if(phase==='race')toast(pixel?'Pixel art':'Low poly')
-  return
- }
  if(phase!=='race')return
  if(e.code==='Escape'&&!e.repeat){if(!$('modal').hidden){paused=false;$('modal').hidden=true}else $('exit').click();return}
  if(!$('modal').hidden)return
@@ -344,9 +315,8 @@ function animate(now){
    firstBoardFrame=undefined
   }
  }else{
-  if(window.rasante.frame[45])loadTrack(t,pixel)
-  else if(!!window.rasante.frame[52]!==pixel)loadTrack(t,pixel,true)
-  draw(t,renderCars(),me,sec,paused?0:delta,false)
+  if(window.rasante.frame[45])loadTrack(t)
+  draw(t,renderCars(),me,sec,paused?0:delta)
  }
  const rain=$('rain'),ctx=rain.getContext('2d')
  if(rain.width!==innerWidth||rain.height!==innerHeight){rain.width=innerWidth;rain.height=innerHeight}
@@ -372,7 +342,7 @@ loader.src='/Build/Rally.loader.js'
 loader.onerror=()=>toast('No cargó el motor. Recargá la página.')
 loader.onload=async()=>{
  try{
-  unity=await window.createUnityInstance($('game'),{dataUrl:'/Build/Rally.data.gz',frameworkUrl:'/Build/Rally.framework.js.gz',codeUrl:'/Build/Rally.wasm.gz',companyName:'Rasante',productName:'Rasante Rally',productVersion:'0.1',webglContextAttributes:{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:2},devicePixelRatio:Math.min(devicePixelRatio,1)},p=>{if(!ready)$('play').textContent='Cargando · '+Math.round(p*100)+'%'})
+  await window.createUnityInstance($('game'),{dataUrl:'/Build/Rally.data.gz',frameworkUrl:'/Build/Rally.framework.js.gz',codeUrl:'/Build/Rally.wasm.gz',companyName:'Rasante',productName:'Rasante Rally',productVersion:'0.1',webglContextAttributes:{alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:false,powerPreference:2},devicePixelRatio:Math.min(devicePixelRatio,1)},p=>{if(!ready)$('play').textContent='Cargando · '+Math.round(p*100)+'%'})
   const canvas=$('game')
   preserveBoardAlpha(canvas.getContext('webgl2'),window.rasante.frame)
   firstBoardFrame=0

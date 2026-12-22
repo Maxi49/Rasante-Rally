@@ -1,14 +1,14 @@
 # Rasante Rally
 
-Prueba web de escritorio para Discord. Se juega en https://rasante-rally.onrender.com y la actividad se instala desde https://discord.com/oauth2/authorize?client_id=1584418325033783369
+Prueba web de escritorio para Discord. Se juega en [Brasil](https://rasante-rally.jataiapp.com.br/) o en [Virginia](https://rasante-rally.onrender.com/). Para compartir una sala usen el mismo servidor. La actividad se instala desde https://discord.com/oauth2/authorize?client_id=1584418325033783369
 
 - Individual guarda un récord por tramo en el navegador. Se maneja con WASD o flechas, espacio acciona el freno de mano y R devuelve el auto al trazado. La caja automática viene activa. Seleccioná Manual antes de entrar para usar Q y E.
 - Contrarreloj usa fantasmas sin contacto. Carrera en grupo usa una grilla de dos columnas y colisiones. Corré una vuelta de hasta cuatro minutos. Cuando llega el primero se conceden hasta 45 segundos al resto.
 - El líder elige modo, circuito y largada. Para jugar en la web, entrá y copiá el enlace de sala. En Discord todos deben entrar a la misma actividad y tocar Entrar a la sala. La partida admite de dos a seis personas. Si la carrera ya empezó hay que esperar a la sala siguiente.
 
-## Cámara y estilos
+## Cámara y autos 3D
 
-Podés [probar Los Aromos en pixel art](https://rasante-rally.onrender.com/?estilo=pixel) y tocar V en carrera para cambiar entre pixel art y low poly. Cada piloto elige su estilo. La maqueta del menú tiene una cámara independiente.
+Todas las carreras usan autos y escenarios 3D low poly. Cada auto lleva su número en el techo y las puertas. En multijugador, una flecha verde identifica tu auto. La maqueta del menú tiene una cámara independiente.
 
 El zoom sigue la velocidad. El cliente compensa el tamaño de los autos y las sombras en pantalla. Las colisiones usan las dimensiones físicas. El cliente mide el tiempo de ida y vuelta de los mensajes de la sala y estima el movimiento de los rivales hasta 170 ms entre actualizaciones. El servidor resuelve los contactos y los resultados.
 

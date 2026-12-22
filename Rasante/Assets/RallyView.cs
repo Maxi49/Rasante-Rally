@@ -9,31 +9,27 @@ public sealed class RallyView : MonoBehaviour {
  [DllImport("__Internal")] static extern int RRCount(int slot);
  [DllImport("__Internal")] static extern void RRCopy(int slot,[Out] float[] buffer);
  [DllImport("__Internal")] static extern int RRFrame([Out] float[] buffer);
- [DllImport("__Internal")] static extern void RRAtlas([Out] byte[] pixels);
  const int Count=8;
  readonly Mesh[] meshes=new Mesh[Count];
  readonly Transform[] bodies=new Transform[Count];
  readonly float[] frame=new float[64];
- int revision,atlasRevision=-1;
+ int revision;
  Camera cam;
  readonly MeshRenderer[] renderers=new MeshRenderer[Count];
- Material trackPaint,boardPaint,pixelPaint,paint;
- Texture2D atlas;
+ Material trackPaint,boardPaint,paint;
  UniversalRenderPipelineAsset pipeline;
- float raceScale;
- byte[] atlasPixels;
+ float boardScale;
  UniversalAdditionalCameraData urp;
  bool raceHDR,racePost;
  // The browser shares a single WebGL player between the transparent
  // menu diorama and the opaque race. Restore the original camera on exit.
- void SetView(bool board,bool pixel=false){
-  var material=board?boardPaint:pixel?pixelPaint:trackPaint;
+ void SetView(bool board){
+  var material=board?boardPaint:trackPaint;
   if(material==paint)return;
   cam.backgroundColor=board?Color.clear:new Color(.31f,.47f,.44f);
-  // The web canvas already has the target pixel grid. Avoid a second resample.
-  if(pipeline)pipeline.renderScale=pixel?1f:raceScale;
-  cam.allowHDR=!board && !pixel && raceHDR;
-  if(urp)urp.renderPostProcessing=!board && !pixel && racePost;
+  if(pipeline)pipeline.renderScale=board?boardScale:1f;
+  cam.allowHDR=!board && raceHDR;
+  if(urp)urp.renderPostProcessing=!board && racePost;
   paint=material;
   foreach(var r in renderers)r.sharedMaterial=material;
  }
@@ -50,11 +46,10 @@ public sealed class RallyView : MonoBehaviour {
   cam.orthographic=true;cam.nearClipPlane=.1f;cam.farClipPlane=300;
   cam.clearFlags=CameraClearFlags.SolidColor;
   pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-  if(pipeline)raceScale=pipeline.renderScale;
+  if(pipeline)boardScale=pipeline.renderScale;
   raceHDR=cam.allowHDR;
   if(cam.TryGetComponent(out urp))racePost=urp.renderPostProcessing;
   trackPaint=new Material(Resources.Load<Shader>("Pintura"));
-  pixelPaint=new Material(Resources.Load<Shader>("Especial"));
   boardPaint=new Material(Resources.Load<Shader>("Maqueta"));
   for(int i=0;i<Count;i++){
    var go=new GameObject(i==0?"Tramo":i==7?"Estela":"Piloto "+i);
@@ -90,26 +85,9 @@ public sealed class RallyView : MonoBehaviour {
   int rev=RRFrame(frame);if(rev==0)return;
   // Slots 44–51 are populated exclusively by the menu renderer.
   bool board=frame[45]>0;
-  // The alternative race style occupies slot 52. Menu data is independent.
-  bool pixel=!board && frame[52]>0;
-  SetView(board,pixel);
+  SetView(board);
   // The orthographic zoom ratio is display-only. Board meshes stay at 1:1.
   float carScale=board||frame[54]<=0?1f:frame[54];
-  if(pixel){
-   pixelPaint.SetVector("_Right",new Vector4(Mathf.Cos(frame[2]),-Mathf.Sin(frame[2]),carScale,0));
-   if(atlasRevision!=(int)frame[53]){
-    atlasRevision=(int)frame[53];
-    if(!atlas){
-     atlas=new Texture2D(1024,512,TextureFormat.RGBA32,false,true);
-     atlasPixels=new byte[1024*512*4];
-     atlas.filterMode=FilterMode.Bilinear;
-     pixelPaint.SetTexture("_Atlas",atlas);
-    }
-    RRAtlas(atlasPixels);
-    atlas.LoadRawTextureData(atlasPixels);
-    atlas.Apply(false);
-   }
-  }
   if(revision!=rev){
    Upload(0);
    // Car meshes are immutable across menu, races and sector changes.

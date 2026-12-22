@@ -132,7 +132,7 @@ test('Maqueta · entrar y salir de una carrera conserva la cámara y las mallas'
    const boardMesh=rr.mesh[0],slot=rr.mesh[1]
    loadTrack(t)
    const player=spawn(t,0,false)
-   draw(t,[player],0,0,dt,false)
+   draw(t,[player],0,0,dt)
    assert.ok(rr.frame.slice(44,54).every(v=>v===0))
    assert.ok(rr.frame[54]>0)
    assert.equal(rr.frame[4],40)
@@ -147,45 +147,36 @@ test('Maqueta · entrar y salir de una carrera conserva la cámara y las mallas'
  }
 })
 
-test('Pixel art · 64 ángulos, seis colores y cámara continua al alternar estilos',async()=>{
+test('Carrera 3D · seis carrocerías y una sola flecha para el piloto local',async()=>{
  const globals={window:globalThis.window,innerWidth:globalThis.innerWidth,innerHeight:globalThis.innerHeight}
  try{
   Object.assign(globalThis,{window:{},innerWidth:1440,innerHeight:900})
-  const {loadTrack,draw}=await import('./web/scene.js?pixel')
+  const {loadTrack,draw,colors}=await import('./web/scene.js?grid')
   const rr=window.rasante
   for(let id=0;id<4;id++){
-   const t=course(id,true),cars=Array.from({length:6},(_,i)=>spawn(t,i,false,true))
+   const t=course(id,true),cars=colors.map((_,i)=>spawn(t,i,false,true))
    const saved=structuredClone(cars)
    loadTrack(t)
-   draw(t,cars,0,0,dt,false)
-   const camera=rr.frame.slice(0,8),layout=rr.mesh[0]
-   loadTrack(t,true,true)
-   draw(t,cars,0,0,0,false)
-   assert.equal(rr.frame[52],1)
-   assert.equal(rr.frame[53],id)
-   assert.deepEqual(rr.frame.slice(0,8),camera)
-   draw(t,cars,0,4,0,false)
    assert.ok(rr.mesh[0].every(Number.isFinite))
-   assert.ok(rr.mesh[0]!==layout)
-   assert.equal(rr.art.length,1024*512*4)
-   const slots=new Set()
-   for(let i=0;i<rr.mesh[7].length;i+=4)if(rr.mesh[7][i+3]<0)slots.add(Math.floor(rr.mesh[7][i+1]/8))
-   assert.equal(slots.size,6)
-   for(let n=64;n<128;n++){
-    let ink=0,paint=0
-    for(let y=0;y<64;y++)for(let x=0;x<64;x++){
-     const a=rr.art[4*((n>>4)*65536+(n%16)*64+x+y*1024)+3]
-     if(a)ink++
-     if(a===128)paint++
+   for(const me of [0,3,5]){
+    draw(t,cars,me,0,dt)
+    assert.ok(rr.frame.slice(44,54).every(n=>n===0))
+    for(let i=0;i<6;i++){
+     assert.equal(rr.frame[13+6*i],1)
+     assert.equal(rr.frame[8+6*i],Math.fround(cars[i].x))
+     assert.ok(rr.mesh[1+i].includes(colors[i]))
     }
-    assert.ok(ink>700&&paint>20,'Ángulo sin auto o sin color de piloto '+n)
+    const fx=rr.mesh[7]
+    assert.equal(fx.filter(v=>v===0xdfff42).length,12)
+    for(let k=3;k<fx.length;k+=4)if(fx[k]===0xdfff42){
+     assert.ok(Math.hypot(fx[k-3]-cars[me].x,fx[k-1]-cars[me].z)<1.4)
+    }
    }
-   loadTrack(t,false,true)
-   draw(t,cars,0,0,0,false)
-   assert.equal(rr.frame[52],0)
-   assert.ok(rr.mesh[0]===layout)
-   assert.deepEqual(rr.frame.slice(0,8),camera)
    assert.deepEqual(cars,saved)
+   const solo=course(id,false)
+   loadTrack(solo)
+   draw(solo,[spawn(solo,0)],0,0,dt)
+   assert.equal(rr.mesh[7].includes(0xdfff42),false)
   }
  }finally{
   for(const [key,value] of Object.entries(globals))if(value===undefined)delete globalThis[key];else globalThis[key]=value
@@ -215,28 +206,26 @@ test('Zoom de carrera · el auto y la sombra conservan la escala en pantalla',as
   Object.assign(globalThis,{window:{},innerWidth:1440,innerHeight:900})
   const {loadTrack,draw}=await import('./web/scene.js?zoom')
   const rr=window.rasante,t=course(3,false),c=spawn(t,0,false)
-  for(const pixel of [true,false]){
-   loadTrack(t,pixel)
-   for(const width of [1440,450]){
-    globalThis.innerWidth=width
-    const aspect=Math.max(1,1.01*innerHeight/innerWidth)
-    for(const speed of [0,20,43,0]){
-     const pilot={...c,vz:speed}
-     const saved={...pilot}
-     const prev=rr.frame[3]
-     draw(t,[pilot],0,0,dt,false)
-     if(speed>0)assert.ok(rr.frame[3]>prev)
-     for(let i=0;i<45;i++){
-      draw(t,[pilot],0,0,.1,false)
-      const scale=rr.frame[54],size=rr.frame[3]
-      assert.ok(Math.abs(scale/size-1/(12.5*aspect))<1e-6)
-      const mesh=rr.mesh[7],k=pixel?24:0
-      const shadow=Math.hypot(mesh[k]-mesh[k+4],mesh[k+2]-mesh[k+6])
-      assert.ok(Math.abs(shadow/size-2.44/(12.5*aspect))<1e-5)
-     }
-     assert.ok(Math.abs(rr.frame[3]/aspect-(10+Math.min(7,speed*.19)))<.001)
-     assert.deepEqual(saved,pilot)
+  loadTrack(t)
+  for(const width of [1440,450]){
+   globalThis.innerWidth=width
+   const aspect=Math.max(1,1.01*innerHeight/innerWidth)
+   for(const speed of [0,20,43,0]){
+    const pilot={...c,vz:speed}
+    const saved={...pilot}
+    const prev=rr.frame[3]
+    draw(t,[pilot],0,0,dt)
+    if(speed>0)assert.ok(rr.frame[3]>prev)
+    for(let i=0;i<45;i++){
+     draw(t,[pilot],0,0,.1)
+     const scale=rr.frame[54],size=rr.frame[3]
+     assert.ok(Math.abs(scale/size-1/(12.5*aspect))<1e-6)
+     const mesh=rr.mesh[7]
+     const shadow=Math.hypot(mesh[0]-mesh[4],mesh[2]-mesh[6])
+     assert.ok(Math.abs(shadow/size-2.44/(12.5*aspect))<1e-5)
     }
+    assert.ok(Math.abs(rr.frame[3]/aspect-(10+Math.min(7,speed*.19)))<.001)
+    assert.deepEqual(saved,pilot)
    }
   }
  }finally{
